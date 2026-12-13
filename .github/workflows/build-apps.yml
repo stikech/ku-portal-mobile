@@ -43,17 +43,42 @@ jobs:
           npm run typecheck
           npm test
 
+      - name: Configure Gradle Google Maven Central mirror (avoid 429 rate limits)
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'EOF' > "$HOME/.gradle/init.d/maven-mirror.gradle"
+          def mirrorCentral = { repos ->
+            repos.all { ArtifactRepository repo ->
+              if (repo instanceof MavenArtifactRepository) {
+                def u = repo.url.toString()
+                if (u.startsWith('https://repo.maven.apache.org/maven2') || u.startsWith('https://repo1.maven.org/maven2')) {
+                  repo.url = 'https://maven-central.storage-download.googleapis.com/maven2/'
+                }
+              }
+            }
+          }
+          gradle.beforeSettings { settings ->
+            mirrorCentral(settings.pluginManagement.repositories)
+            mirrorCentral(settings.dependencyResolutionManagement.repositories)
+          }
+          allprojects {
+            buildscript { mirrorCentral(repositories) }
+            mirrorCentral(repositories)
+          }
+          EOF
+
       - name: Prebuild native Android project
         env:
+          CI: '1'
           KU_API_BASE: 'https://ku-portal.alwaysdata.net'
           KU_RUNTIME_VERSION: '1.0.0'
-        run: npx expo prebuild --platform android --non-interactive
+        run: npx expo prebuild --platform android
 
       - name: Build Android Release APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon
+          ./gradlew assembleRelease --no-daemon --max-workers=2
 
       - name: Prepare ku-portal-android.apk
         run: |
@@ -109,9 +134,10 @@ jobs:
 
       - name: Prebuild native iOS project
         env:
+          CI: '1'
           KU_API_BASE: 'https://ku-portal.alwaysdata.net'
           KU_RUNTIME_VERSION: '1.0.0'
-        run: npx expo prebuild --platform ios --non-interactive
+        run: npx expo prebuild --platform ios
 
       - name: Install CocoaPods
         working-directory: ios
