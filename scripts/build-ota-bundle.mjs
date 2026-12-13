@@ -156,7 +156,40 @@ export function buildOtaDist({
   fs.writeFileSync(path.join(outDir, 'ota', 'latest.json'), JSON.stringify(summary, null, 2));
   fs.writeFileSync(
     path.join(outDir, 'index.html'),
-    `<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>KU Portal Mobile OTA</title></head><body style="font-family:system-ui;max-width:640px;margin:40px auto;padding:0 16px"><h1>KU Portal Mobile — OTA Channel</h1><p>Runtime: <b>${runtimeVersion}</b> · Commit: <code>${commitSha.slice(0, 7)}</code></p><p>Updated: ${createdAt}</p><pre>${JSON.stringify(summary, null, 2)}</pre></body></html>`
+    `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>KU Portal Mobile — Скачать (Android / iOS)</title>
+  <style>
+    body{font-family:system-ui,-apple-system,sans-serif;background:#f4f7f8;color:#17202b;margin:0;padding:24px 16px}
+    .wrap{max-width:560px;margin:24px auto;background:#fff;border-radius:22px;padding:28px;box-shadow:0 8px 30px rgba(15,23,42,.08)}
+    h1{margin:0 0 8px;font-size:26px}
+    p{color:#4b5563;line-height:1.5;margin:0 0 18px}
+    .btns{display:flex;flex-wrap:wrap;gap:12px;margin:20px 0}
+    a.btn{flex:1 1 200px;text-align:center;text-decoration:none;padding:14px 18px;border-radius:14px;font-weight:700;font-size:15px;color:#fff}
+    a.and{background:#05a4ba}
+    a.ios{background:#17202b}
+    .meta{font-size:13px;color:#64748b;margin-top:18px;padding-top:14px;border-top:1px solid #e5e7eb}
+    pre{background:#f8fafc;border-radius:12px;padding:12px;overflow:auto;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>KU Portal Mobile</h1>
+    <p>Официальное мобильное приложение Kozybayev University. После установки обновления интерфейса загружаются автоматически по OTA.</p>
+    <div class="btns">
+      <a class="btn and" href="https://github.com/stikech/ku-portal-mobile/releases/latest/download/ku-portal-android.apk">Скачать на Android (.apk)</a>
+      <a class="btn ios" href="https://github.com/stikech/ku-portal-mobile/releases/latest/download/ku-portal-ios.ipa">Скачать на iOS (.ipa)</a>
+    </div>
+    <div class="meta">
+      <div>OTA Runtime: <b>${runtimeVersion}</b> · Commit: <code>${commitSha.slice(0, 7)}</code> · ${createdAt}</div>
+      <pre>${JSON.stringify(summary, null, 2)}</pre>
+    </div>
+  </div>
+</body>
+</html>`
   );
   return summary;
 }
