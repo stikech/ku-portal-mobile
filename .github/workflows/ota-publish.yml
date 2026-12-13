@@ -1,0 +1,64 @@
+name: Publish OTA Update (Android + iOS)
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'README.md'
+      - '.github/workflows/build-android.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: ota-pages
+  cancel-in-progress: false
+
+jobs:
+  build-ota:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci --legacy-peer-deps || npm install --legacy-peer-deps
+
+      - name: TypeScript check & tests
+        run: |
+          npm run typecheck
+          npm test
+
+      - name: Export Expo JS/Hermes OTA bundle & manifests
+        env:
+          KU_RUNTIME_VERSION: '1.0.0'
+          KU_OTA_PAGES_BASE: 'https://stikech.github.io/ku-portal-mobile/ota'
+        run: npm run export:ota
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload OTA bundle artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ota-dist
+
+  deploy-ota:
+    needs: build-ota
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy OTA channel to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
