@@ -2,6 +2,16 @@ name: Build & Release Mobile Apps (Android + iOS)
 
 on:
   workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Platform to build (all, android, ios)'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - android
+          - ios
   push:
     tags:
       - 'v*'
@@ -12,6 +22,7 @@ permissions:
 jobs:
   build-android:
     name: Build Android APK
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'android' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -77,8 +88,9 @@ jobs:
       - name: Build Android Release APK
         working-directory: android
         run: |
+          echo "android.kotlinVersion=1.9.25" >> gradle.properties
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --max-workers=2
+          ./gradlew assembleRelease -Pandroid.kotlinVersion=1.9.25 --no-daemon --max-workers=2
 
       - name: Prepare ku-portal-android.apk
         run: |
@@ -113,6 +125,7 @@ jobs:
 
   build-ios:
     name: Build iOS IPA
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.platform == 'all' || inputs.platform == 'ios' }}
     runs-on: macos-latest
     steps:
       - name: Checkout
